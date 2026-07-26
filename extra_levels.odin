@@ -28,4 +28,35 @@ sssss                ggg                   sss
 		max_ammo = 0,
 		background_index = 0,
 	},
+	LevelMeta {
+		template = `
+                        g                                                                         
+                        g                                                                         
+                        g                                                                         
+                        g                                                                         
+                        g                                               9                         
+                        g   gggggggggggggggg                                                      
+                        g                         rrrrrrrrrr                                      
+                        g                                                                         
+                        g                                         ggggggggggg     ggggggggg       
+                        g                                                   g     g               
+                        g                                                   g     g               
+                                                                            g     g               
+                              gggggg                                        g     g               
+                                                                            g     g               
+                                                                            g     g               
+                                                                            g     g               
+                      rrrrrr                                                g     g               
+                                                          ggggg             g     g               
+                                                                            g     g               
+          ggggggg                                                                                 
+                                              rrrrrrrr                                            
+                       0                                                                          
+sssgggggggggggggggggggggggggggggppppppppppphhhhhhhhhhhhphhhppppppppggggggggggggggggggggggggggggsss
+ ssssssssssssssssssssssssssssssspppppppppppssssssssssssppppppppppppsssssssssssssssssssssssssssssss
+       sssss           ssss   sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss 
+                               sssssss                                        sss     ss          
+`,
+		max_ammo = 20,
+	},
 }

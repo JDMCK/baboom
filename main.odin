@@ -15,15 +15,15 @@ WORLD_PIXEL_HEIGHT :: 180
 WINDOW_WIDTH :: 1920
 WINDOW_HEIGHT :: 1080
 
-GAME_TITLE :: "Stingy Rocketeer"
+GAME_TITLE :: "Baboom!"
 
 GAME_SIZE_MB :: 2
 LEVEL_SIZE_MB :: 2
 
 // Player constants
-PLAYER_WIDTH :: 15
-PLAYER_HEIGHT :: 17
-PLAYER_COLLIDER_OFFSET :: 4 // for both height and width
+PLAYER_WIDTH :: 20
+PLAYER_HEIGHT :: 22
+PLAYER_COLLIDER_OFFSET :: 1.5 // for both height and width
 
 MAX_RUN_SPEED :: 150
 RUN_ACCELERATION_SPEED :: 30
@@ -416,7 +416,9 @@ update :: proc(dt: f32) {
 	} else if input_dir_x < 0 {
 		p.sprite_flipped = true
 	}
-	if player_on_floor && p.vel.x != 0 {
+	if !player_on_floor {
+		p.current_anim_key = "fly"
+	} else if p.vel.x != 0 {
 		p.current_anim_key = "move"
 	} else {
 		p.current_anim_key = "idle"
@@ -499,7 +501,7 @@ draw :: proc(dt: f32) {
 	rl.DrawTexturePro(
 		assets.textures["rocket_launcher.png"],
 		{0, 0, 16, 16 if math.abs(rotation) < 90 else -16},
-		{p.pos.x + 14, p.pos.y + 14, -16, 16},
+		{p.pos.x + (8 if p.sprite_flipped else 14), p.pos.y + 15, -16, 16},
 		{8, 8},
 		rotation,
 		rl.WHITE,
@@ -530,6 +532,33 @@ draw :: proc(dt: f32) {
 		}
 	}
 
+	// Instructions on level 1
+	if gs.level_index == 0 {
+		rl.DrawText(
+			"Press 'e' in front of the level exit",
+			TILE_SIZE * 4,
+			TILE_SIZE * 7.5,
+			6,
+			rl.BLACK,
+		)
+	} else if gs.level_index == 3 {
+		rl.DrawText(
+			"Press 'r' to restart the level",
+			TILE_SIZE * 6,
+			TILE_SIZE * 14,
+			6,
+			rl.RAYWHITE,
+		)
+	} else if gs.level_index == 4 {
+		rl.DrawText(
+			"Rockets will go right through blue blocks, but you won't!",
+			TILE_SIZE * 9,
+			TILE_SIZE * 15,
+			6,
+			rl.BLACK,
+		)
+	}
+
 	// DEBUG Draw collider
 	when ODIN_DEBUG {
 		// Player collider
@@ -550,17 +579,15 @@ draw :: proc(dt: f32) {
 	}
 }
 
-update_ui :: proc(dt: f32) {
-
-}
-
 draw_ui :: proc(dt: f32) {
-	UI_OFFSET := rl.Vector2{10, 10}
+	UI_CENTER_POINT := rl.Vector2{cast(f32)WORLD_PIXEL_WIDTH / 2, cast(f32)WORLD_PIXEL_HEIGHT - 20}
 	SPACING: i32 = 24
+
+	start := UI_CENTER_POINT - {f32((gs.level.ammo - 1) * SPACING) / 2, 0}
 	for i: i32 = 0; i < gs.level.ammo; i += 1 {
 		rl.DrawTextureV(
 			assets.textures["rocket_icon.png"],
-			UI_OFFSET + {f32(SPACING * i), 0},
+			start + {f32(SPACING * i), 0},
 			rl.WHITE,
 		)
 	}
@@ -585,7 +612,6 @@ play_sound_rand :: proc(name: string) {
 
 	i = rand.int_range(0, i)
 	path := fmt.tprintf("%s_%d.wav", name, i)
-	fmt.println(path)
 
 	rl.PlaySound(assets.sounds[path])
 }
@@ -901,7 +927,7 @@ main :: proc() {
 	p_anims := make(map[string]Animation, game_alloc)
 	p_anims["idle"] = Animation {
 		frame_duration = 0.15,
-		total_frames   = 4,
+		total_frames   = 5,
 		frame_width    = 24,
 		frame_height   = 24,
 		sprite_key     = "player_idle.png",
@@ -909,10 +935,18 @@ main :: proc() {
 	}
 	p_anims["move"] = Animation {
 		frame_duration = 0.075,
-		total_frames   = 6,
+		total_frames   = 4,
 		frame_width    = 24,
 		frame_height   = 24,
 		sprite_key     = "player_move.png",
+		loop           = true,
+	}
+	p_anims["fly"] = Animation {
+		frame_duration = 0.075,
+		total_frames   = 2,
+		frame_width    = 24,
+		frame_height   = 24,
+		sprite_key     = "player_fly.png",
 		loop           = true,
 	}
 	p.current_anim_key = "idle"
@@ -928,6 +962,24 @@ main :: proc() {
 
 	// Init levels
 	level_templates := []LevelMeta {
+		LevelMeta {
+			template = `
+  sssgggg gggg       
+ ssssssssssssssssss  
+ ssss           ssss 
+ sss             ssss
+sss            9 ssss
+sss          ssssssss
+sss           ssssss 
+ ss             sss  
+sss              ss  
+sss   0          ss  
+ sgggggggggggggggss  
+ ssssssssssssssssss  
+  ssssssss   sss     			
+`,
+			max_ammo = 1,
+		},
 		LevelMeta {
 			template = `                   
            ggggg     ggg             
@@ -978,10 +1030,10 @@ sssss                                 ssss
   ssss      ss  s             ss     sssss 
    ss        s                         ss  
    ss                                  ss  
-   ss                                  ss  
    ss                      sss         ss  
    ss                     ssss         ss  
    ss                      ss          ss  
+   ss                                  ss  
    ss                           9      ss  
    ss                         ssss     ss  
    ss                          ss      sss 
@@ -999,40 +1051,43 @@ sssss                ss    ss          ssss
 		},
 		LevelMeta {
 			template = `
-                        g                                                                         
-                        g                                                                         
-                        g                                                                         
-                        g                                                                         
-                        g                                               9                         
-                        g   gggggggggggggggg                                                      
-                        g                         rrrrrrrrrr                                      
-                        g                                                                         
-                        g                                         ggggggggggg     ggggggggg       
-                        g                                                   g     g               
-                        g                                                   g     g               
-                                                                            g     g               
-                              gggggg                                        g     g               
-                                                                            g     g               
-                                                                            g     g               
-                                                                            g     g               
-                      rrrrrr                                                g     g               
-                                                          ggggg             g     g               
-                                                                            g     g               
-          ggggggg                                                                                 
-                                              rrrrrrrr                                            
-                       0                                                                          
-sssgggggggggggggggggggggggggggggppppppppppphhhhhhhhhhhhphhhppppppppggggggggggggggggggggggggggggsss
- ssssssssssssssssssssssssssssssspppppppppppssssssssssssppppppppppppsssssssssssssssssssssssssssssss
-       sssss           ssss   sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss 
-                               sssssss                                        sss     ss          
+           gggggggg          ggg           
+     sssgggssssssssggggggggggsssggggggggss 
+   sssssssssssssssssssssssssssssssssssssss 
+   sssss    ssss              sss    sssss 
+  ssss      ss                ss     sssss 
+   ss        s                         ss  
+   ss                                  ss  
+   ss       9                          ss  
+   ss     sssss                        ss  
+   ss      ss                          ss  
+  sss                                  ss  
+  sss                                  ss  
+  sss                      gppppggs    sss 
+   ss                           ss     sss 
+   ss       pppp                       sss 
+   ss                                  ss  
+   ss          ssgg                    ss  
+   ss           ss                     ss  
+   ss                                  ss  
+   ss                                  sss 
+  sss                                  ssss
+sssss                   ggggg          ssss
+ ssss                    sss           sss 
+  sss                                  ss  
+   ss             0                    ss  
+  sssggggggggggggggggggggggggggggggggggsss 
+   sssssssssssssssssssssssssssssssssssssss 
+         ssssssssssssssssssssssssssssssss  
+                        sss     ss         
 `,
-			max_ammo = 20,
+			max_ammo = 4,
 		},
 	}
 	gs.level_templates = level_templates
 
 	when ODIN_DEBUG {
-		gs.level_index = 3
+		gs.level_index = 4
 	}
 
 	load_level(gs.level_index)
@@ -1070,7 +1125,6 @@ sssgggggggggggggggggggggggggggggppppppppppphhhhhhhhhhhhphhhppppppppggggggggggggg
 		dt := rl.GetFrameTime()
 
 		update(dt)
-		update_ui(dt)
 
 		rl.BeginTextureMode(render_target)
 		{

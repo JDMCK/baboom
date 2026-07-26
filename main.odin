@@ -116,8 +116,6 @@ LevelMeta :: struct {
 }
 
 GameState :: struct {
-	game_arena:      mem.Arena,
-	// level_arena: mem.Arena,
 	frames:          i32,
 	fixed_steps:     i32,
 	player:          Player,
@@ -154,7 +152,7 @@ Assets :: struct {
 
 gs: ^GameState
 game_alloc: mem.Allocator
-// level_alloc: mem.Allocator
+level_alloc: mem.Allocator
 
 assets: Assets
 
@@ -860,11 +858,11 @@ main :: proc() {
 	defer delete(game_state_mem)
 	game_alloc = mem.arena_allocator(&game_state_arena) // necessary to be passed into any allocator param
 
-	// level_arena: mem.Arena
-	// level_mem := make([]byte, LEVEL_SIZE_MB * mem.Megabyte)
-	// mem.arena_init(&level_arena, level_mem)
-	// defer delete(level_mem)
-	// level_alloc = mem.arena_allocator(&level_arena)
+	level_arena: mem.Arena
+	level_mem := make([]byte, LEVEL_SIZE_MB * mem.Megabyte)
+	mem.arena_init(&level_arena, level_mem)
+	defer delete(level_mem)
+	level_alloc = mem.arena_allocator(&level_arena)
 
 	gs = new(GameState, game_alloc)
 
@@ -876,6 +874,11 @@ main :: proc() {
 	rl.SetMasterVolume(0.5)
 
 	assets = load_asset_directory()
+
+	// Load music
+	music := rl.LoadMusicStream("assets/music/baboom_music.wav")
+	defer rl.UnloadMusicStream(music)
+	// rl.PlayMusicStream(music)
 
 	rune_to_tile_map = make(map[rune]TileType, game_alloc)
 	rune_to_tile_map['g'] = .Grass
@@ -1083,11 +1086,192 @@ sssss                   ggggg          ssss
 `,
 			max_ammo = 4,
 		},
+		LevelMeta {
+			template = `
+           gggggggg                                ggg   
+     ssggssssssssgggggggggggggggggggggggggsssggggggggss 
+   sssssssssssssssssssssssssssssssssssssssssssssssssssss 
+   ssss   sssss                             sss    sssss 
+  ssss    ss  s                             ss     sssss 
+   ss      s                                         ss  
+   ss      s                                         ss  
+   ss                                                ss  
+   ss                                                ss  
+   ss                                                ss  
+   ss                        pppppp                  ss  
+   ss                                                ss  
+   ss                                        9       ss  
+   ss      pppppsss                        ssss      ss
+   ss           ss                          ss       ss
+  sss                                                ss
+  sss                                                sss 
+  sss                                                ssss
+sssss                 sppppp                         ssss
+ ssss                                                sss 
+  sss             ppp                                ss  
+   ss     0                                          ss  
+  sssggggggggggggggggggggggggghhhhhhhhhhhhhhhhhhhhhhhsss
+   ssssssssssssssssssssssssssssssssssssssssssssssssss
+         sssssssssssssss       sssssssssssssssssss 
+`,
+			max_ammo = 2,
+		},
+		LevelMeta {
+			template = `
+           gggggggg                    ggg   
+     ssggssssssssgggggggggggggsssggggggggss  
+   sssssssssssssssssssssssssssssssssssssssss 
+   ssss   sssss                 sss    sssss 
+  ssss    ss  s                 ss     sssss 
+   ss      s                             ss  
+   ss                                    ss  
+   ss                                    ss  
+   sss                                 ssss  
+   ssss                             sssssss  
+  sssssssssg                9 gssssssssssss  
+  ssssssssssgggggggg    ggggggsssssssssssss  
+  sssss sssssssssssg    gsssssssssssssssssss 
+  sss           ssssrrrrsssss      ssssssssss
+   ss              s    ss           ssssssss
+   ss                   s             ssssss 
+sssss rrrrr             s             sssssss
+ ssss r   r                            ssssss
+  sss r   r                              sss 
+   ss r 0 r                              ss  
+  sssggggggggggggggggggggggggggggggggggggsss 
+   sssssssssssssssssssssssssssssssssssssss   
+         ssssssssssssssssssssssssssss  sss   
+`,
+			max_ammo = 2,
+		},
+		LevelMeta {
+			template = `
+           gggggggg                    ggg   
+     ssggssssssssgggggggggggggsssggggggggss  
+   sssssssssssssssssssssssssssssssssssssssss 
+   ssss   sssss                 sss    sssss 
+  ssss    ss  s                 ss     sssss 
+   ss      s                             ss  
+   ss                                    ss  
+   ss                                    ss  
+   ss                                    ss  
+   ss                                    ss  
+   ss                                    ss  
+  sss                                    ss  
+  sss                                    sss 
+  sss                                    ssss
+sssss                                    ssss
+ ssss                                    sss 
+  sss                                    ss  
+   ss   0                          9     ss  
+  sssggggggggg  rrrrrrr        ppsssshhhhsss 
+   sssssssssss                   sssssssss   
+         ssssshhhhhhhhhhhhhhhhhhhsssssssss   
+              hhhhhhhhhhhhhhhhhhh            
+`,
+			max_ammo = 2,
+		},
+		LevelMeta {
+			template = `
+           gggggggg                    ggg   
+     ssggssssssssgggggggggggggsssggggggggss  
+   sssssssssssssssssssssssssssssssssssssssss 
+   ssss   sssss                 sss    sssss 
+  ssss                                  ssss 
+   ss                              s     ss  
+   ss          9                   s     ss  
+   ss        sssss     sssssss     s     ss  
+   sss        sss       sssss      s    sss  
+   ssss                            s    sss  
+  sssss                            s    sss  
+  sssss                            s    sss  
+  sssss                                 ssss 
+  sss                                   sssss
+   ss                                   sssss
+   ss             ggggg   ppppgppp      ssss 
+sssss             sssss                 sssss
+ ssss              ss                   sssss
+  sss                                    sss 
+   ss     0                              ss  
+  sssggggggggggggggggggggggggggggggggggggsss 
+   sssssssssssssssssssssssssssssssssssssss   
+         ssssssssssssssssssssssssssss  sss   
+`,
+			max_ammo = 3,
+		},
+		LevelMeta {
+			template = `
+                                  9                              
+                             ssssssss   s                        
+                               ssssss   s                        
+                                  sss   s                        
+                                   ss   s                        
+                                   ss   s                        
+                                   ss   s                        
+h                                  ss   s                        
+h                                   s   s                        
+h                                   s   s                        
+h                                                                
+ h                                                               
+ h                                                               
+ h                                  ggggg                        
+ hh                      rrrrr       sss                         
+  h                                                              
+  hh                                                            h
+   h                                                           hh
+   hh            0                                             h 
+    h         ggggggg                                         hh 
+     h         sssss                                         h   
+      hh         s                                         hh    
+        hhh                                              hhh     
+           hhh                                         hh        
+              hhhh                                 hhhh          
+                  hhhhhh                       hhhh              
+                        hhhhhhhhhhhhhhhhhhhhhhh                  
+`,
+			max_ammo = 5,
+		},
+		LevelMeta {
+			template = `
+  s                                                                     
+  s                                                                     
+  s  ssssssss                                                           
+  s                                                                     
+  s                      rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr               
+  s                      hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh               
+  s                                                                     
+                                                                        
+                                                              pppppppppp
+                                                                        
+     sssss         sssss                                                
+                              sssssssssss   sssssssss                   
+                                        s   s                           
+                                        s   s                           
+         hhh hhh h  h     p p           s   s                           
+         h    h  hh h     r r           s   s                           
+         hh   h  h hh   r     r         s   s                           
+         h   hhh h  h    rrrrr          s   s                 r         
+                                        s   s                rr         
+                                        s   s               rr          
+                                                                        
+       ggggggggggggg                                                    
+gggggggggggggggggggggggggg     0         ggggggggggg                    
+ggggggggggggggggggggggggggggggggggggggggggggggggggggg                   
+  sgggggggggggggggggggggggggggggggggggggggggggggggggg                   
+  ssssssssggggggggggggggggggggggggggggggggggggggggg                     
+   ssssssssssssssssssssssggggggggggggggggggggssssss                     
+       ssssssssssssssssssssssssssssssssssssssssssss                     
+          sssssssssssssssssssssssssssssssssssssss                       
+               sssssssssssssssssssssssssss                              
+                    ssssssssssssssss                                    
+`,
+			max_ammo = 100,
+		},
 	}
 	gs.level_templates = level_templates
 
 	when ODIN_DEBUG {
-		gs.level_index = 4
+		gs.level_index = 10
 	}
 
 	load_level(gs.level_index)
@@ -1123,7 +1307,7 @@ sssss                   ggggg          ssss
 	defer rl.UnloadRenderTexture(render_target)
 	for !rl.WindowShouldClose() {
 		dt := rl.GetFrameTime()
-
+		rl.UpdateMusicStream(music)
 		update(dt)
 
 		rl.BeginTextureMode(render_target)
